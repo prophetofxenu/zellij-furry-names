@@ -1,0 +1,9 @@
+[package]
+name = "zellij-furry-names"
+version = "0.1.0"
+authors = ["prophetofxenu <xenu@prophetofxenu.net>"]
+edition = "2018"
+
+[dependencies]
+rand = "0.10.4"
+zellij-tile = "0.44.0"
