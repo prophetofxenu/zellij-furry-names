@@ -13,7 +13,7 @@ jobs:
     - uses: cachix/install-nix-action@v25
       with:
         nix_path: nixpkgs=channel:${{ matrix.channel }}
-    - run: nix-build
+    - run: nix build
     - uses: actions/upload-artifact@v7
       with:
         name: zellij-furry-names-${{ matrix.channel }}.wasm
