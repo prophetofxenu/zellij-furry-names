@@ -7,6 +7,8 @@ Simply build the .wasm and load it into your config, like:
 
 ```kdl
 load_plugins {
-    "file:./plugins/zellij-furry-names.wasm"
+    "file:./plugins/zellij-furry-names.wasm" {
+        nsfw false
+    }
 }
 ```
