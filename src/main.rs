@@ -3,72 +3,42 @@ use zellij_tile::prelude::*;
 use std::collections::BTreeMap;
 use rand::seq::IndexedRandom;
 
-const ADJECTIVES: &[&str] = &[
-    "annoying",
-    "cringe",
-    "dumb",
-    "frantic",
-    "funny",
-    "gay",
-    "obnoxious",
-    "shy",
-    "silly",
-    "smart",
-    "smelly",
-    "stinky",
-    "stupid",
-    "trashy",
-];
+mod dicts;
 
-const NOUNS: &[&str] = &[
-    "badger",
-    "bat",
-    "bear",
-    "bird",
-    "cat",
-    "chee",
-    "dhole",
-    "dog",
-    "dook",
-    "dragon",
-    "ferret",
-    "fox",
-    "kobold",
-    "lizard",
-    "moth",
-    "mink",
-    "novabeast",
-    "otter",
-    "possum",
-    "protogen",
-    "raccoon",
-    "sergal",
-    "serval",
-    "snake",
-    "snep",
-    "synth",
-    "wah",
-    "wolf",
-    "yeen",
-    "yote",
-];
+fn combine_adjective_lists(f: &FurryNames) -> Vec<String> {
+    let mut list = dicts::base::ADJECTIVES.to_vec();
+    if f._nsfw {
+        list.extend(dicts::nsfw::ADJECTIVES.iter());
+    }
+    list.iter().map(|s| s.to_string()).collect()
+}
 
-fn get_furry_name() -> String {
+fn combine_noun_lists(f: &FurryNames) -> Vec<String> {
+    let mut list = dicts::base::NOUNS.to_vec();
+    if f._nsfw {
+        list.extend(dicts::nsfw::NOUNS.iter());
+    }
+    list.iter().map(|s| s.to_string()).collect()
+}
+
+fn get_furry_name(f: &FurryNames) -> String {
     let rng = &mut rand::rng();
-    let adjective = match ADJECTIVES.choose(rng) {
-        Some(&s) => s,
-        None     => "stupid",
+    let adjectives = combine_adjective_lists(f);
+    let nouns = combine_noun_lists(f);
+    let adjective = match adjectives.choose(rng) {
+        Some(s) => s,
+        None    => "stupid",
     };
-    let noun = match NOUNS.choose(rng) {
-        Some(&s) => s,
-        None     => "programmer",
+    let noun = match nouns.choose(rng) {
+        Some(s) => s,
+        None    => "programmer",
     };
     return format!("{adjective}-{noun}");
 }
 
 #[derive(Default)]
 struct FurryNames {
-    // stateless
+    _nsfw: bool
 }
 
 register_plugin!(FurryNames);
@@ -80,16 +50,23 @@ register_plugin!(FurryNames);
 
 impl ZellijPlugin for FurryNames {
 
-    fn load(&mut self, _configuration: BTreeMap<String, String>) {
+    fn load(&mut self, configuration: BTreeMap<String, String>) {
         subscribe(&[EventType::PermissionRequestResult]);
         request_permission(&[PermissionType::ChangeApplicationState]);
+
+        let false_str: String = String::from("false");
+        let use_nsfw = configuration.get("nsfw").unwrap_or(&false_str);
+        self._nsfw = match use_nsfw.trim().to_lowercase().as_str() {
+            "true" => true,
+            _      => false
+        };
     }
 
     fn update(&mut self, event: Event) -> bool {
         match event {
             Event::PermissionRequestResult(PermissionStatus::Granted) => {
-                rename_session(get_furry_name().as_str());
-                false  
+                rename_session(get_furry_name(self).as_str());
+                true
             },
             _ => false
         }
@@ -101,6 +78,8 @@ impl ZellijPlugin for FurryNames {
 
     fn render(&mut self, _rows: usize, _cols: usize) {
         // pass
+        let nsfw = self._nsfw;
+        println!("_nsfw: {nsfw}");
     }
 
 }
